@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="
+default-src 'self';
+script-src 'self' 'unsafe-inline' 'unsafe-eval' 
+           https://eu-test.oppwa.com 
+           https://cdn.tailwindcss.com 
+           https://p11.techlab-cdn.com 
+           blob:;
+style-src 'self' 'unsafe-inline' 
+           https://cdn.tailwindcss.com 
+           https://fonts.googleapis.com 
+           https://eu-test.oppwa.com;
+font-src 'self' https://fonts.gstatic.com;
+connect-src 'self' https://eu-test.oppwa.com;
+img-src 'self' data:;
+frame-src https://*.oppwa.com https://*.techlab-cdn.com;
+">
+<title>Checkout - Google Pay</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center">
+
+<main class="max-w-3xl w-full px-6 mt-12">
+  <h1 class="text-3xl font-bold mb-6">Checkout</h1>
+
+  <div id="checkout-carrito" class="bg-white rounded-3xl shadow-lg p-6 mb-6"></div>
+
+  <div id="payment-form"></div>
+</main>
+
+<script>
+const carritoData = JSON.parse(localStorage.getItem('carritoCheckout') || '{}');
+const carrito = carritoData.productos || [];
+const total = carritoData.total || 0;
+
+// Renderizar resumen del carrito
+const cont = document.getElementById('checkout-carrito');
+let html = '<ul class="divide-y divide-gray-200">';
+carrito.forEach(item => {
+  const subtotal = (item.precio * item.cantidad).toFixed(2);
+  html += `<li class="py-2 flex justify-between">
+    <span>${item.nombre} x ${item.cantidad}</span>
+    <span>$${subtotal}</span>
+  </li>`;
+});
+html += `</ul><div class="text-right mt-4 font-bold text-xl">Total: $${total}</div>`;
+cont.innerHTML = html;
+
+// Configuración del widget Fast Checkout
+var wpwlOptions = {
+  style: "card",
+  locale: "es",
+  createCheckout: function(json) {
+    return fetch('/create_checkout', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ amount: total, currency:'USD', brand: json.brand })
+    })
+    .then(res => res.json())
+    .then(data => data.checkoutId);
+  }
+};
+
+// Crear form y script del widget
+const container = document.getElementById('payment-form');
+const form = document.createElement('form');
+form.className = 'paymentWidgets';
+form.action = '/payment_result';
+form.setAttribute('data-brands','GOOGLEPAY VISA MASTER AMEX');
+container.appendChild(form);
+
+const script = document.createElement('script');
+script.src = 'https://eu-test.oppwa.com/v1/paymentWidgets.js';
+script.crossOrigin = 'anonymous';
+container.appendChild(script);
+</script>
+
+</body>
+</html>
+

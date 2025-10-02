@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>RUTH BY MIOSOTTY BOCCA</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center">
+
+<header class="w-full bg-white shadow-md py-4 mb-8">
+  <div class="max-w-6xl mx-auto flex justify-between items-center px-6">
+    <img src="/logo.png" alt="Logo" class="h-24 w-24 mr-6 rounded-full shadow-lg">
+    <h1 class="text-6xl font-bold" style="font-family: 'Great Vibes', cursive; color: #2F855A;">
+      🛒 <span style="color:#FBB6CE;">Ruth</span> by <span style="color:#2C7A7B;">Miosotty Bocca</span>
+    </h1>
+    <a href="#carrito" class="text-gray-700 font-semibold hover:text-green-600">Ver Carrito</a>
+  </div>
+</header>
+
+<main class="max-w-6xl w-full px-6">
+  <h2 class="text-2xl font-bold mb-6">Productos</h2>
+  <div id="productos" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
+
+  <section id="carrito" class="mt-12 bg-white rounded-3xl shadow-lg p-6">
+    <h2 class="text-2xl font-semibold mb-4">🛒 Tu Carrito</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full table-auto border-collapse">
+        <thead>
+          <tr class="bg-gray-100 text-left text-sm uppercase text-gray-600">
+            <th class="p-3">Producto</th>
+            <th class="p-3 text-center">Cantidad</th>
+            <th class="p-3 text-right">Precio</th>
+            <th class="p-3 text-right">Subtotal</th>
+            <th class="p-3 text-center">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="carrito-lista" class="divide-y divide-gray-200"></tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-6">
+      <div class="text-lg font-semibold mb-4 sm:mb-0">Total: <span id="carrito-total" class="text-2xl text-green-600">$0.00</span></div>
+      <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <button onclick="pagar()" class="bg-green-500 text-white px-6 py-3 rounded-xl shadow-lg hover:bg-green-600 transition w-full sm:w-auto">Pagar</button>
+        <button onclick="irAGooglePay()" class="bg-blue-500 text-white px-6 py-3 rounded-xl shadow-lg hover:bg-blue-600 transition w-full sm:w-auto">Google Pay</button>
+      </div>
+    </div>
+
+    <div id="payment-form" class="mt-8"></div>
+  </section>
+</main>
+
+<footer class="w-full mt-12 py-6 bg-white shadow-inner text-center text-gray-600">
+  &copy; 2025 Mi Tienda. Todos los derechos reservados.
+</footer>
+
+<script>
+let productos = [];
+let carrito = [];
+
+// Cargar productos
+async function cargarProductos() {
+  try {
+    const res = await fetch('http://localhost:3000/admin/productos');
+    productos = await res.json();
+    renderProductos();
+  } catch (err) { console.error("Error cargando productos:", err); }
+}
+
+// Render productos
+function renderProductos() {
+  const contenedor = document.getElementById('productos');
+  contenedor.innerHTML = "";
+  productos.forEach(prod => {
+    const div = document.createElement('div');
+    div.className = "bg-white rounded-2xl shadow-md p-4 flex flex-col items-center hover:shadow-xl transition";
+    div.innerHTML = `
+      <img src="${prod.imagen}" alt="${prod.nombre}" class="w-40 h-40 object-cover rounded-lg mb-3">
+      <h3 class="font-bold text-lg">${prod.nombre}</h3>
+      <p class="text-gray-600 mb-3">$${parseFloat(prod.precio).toFixed(2)}</p>
+      <button onclick="agregarAlCarrito(${prod.id})" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">Agregar</button>
+    `;
+    contenedor.appendChild(div);
+  });
+}
+
+// Render carrito
+function renderCarrito() {
+  const lista = document.getElementById('carrito-lista');
+  lista.innerHTML = "";
+  carrito.forEach((item,i)=>{
+    const subtotal=(item.precio*item.cantidad).toFixed(2);
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td class="p-3 flex items-center space-x-3">
+        <img src="${item.imagen}" class="w-12 h-12 object-cover rounded"><span>${item.nombre}</span>
+      </td>
+      <td class="p-3 text-center">
+        <div class="flex justify-center items-center space-x-2">
+          <button onclick="disminuirCantidad(${i})" class="px-2 py-1 bg-gray-200 rounded hover:bg-gray-300">-</button>
+          <span>${item.cantidad}</span>
+          <button onclick="aumentarCantidad(${i})" class="px-2 py-1 bg-gray-200 rounded hover:bg-gray-300">+</button>
+        </div>
+      </td>
+      <td class="p-3 text-right">$${item.precio.toFixed(2)}</td>
+      <td class="p-3 text-right font-semibold">$${subtotal}</td>
+      <td class="p-3 text-center">
+        <button onclick="quitarDelCarrito(${i})" class="text-red-500 hover:text-red-700">🗑️</button>
+      </td>
+    `;
+    lista.appendChild(tr);
+  });
+  const total=carrito.reduce((sum,item)=>sum+item.precio*item.cantidad,0);
+  document.getElementById('carrito-total').innerText="$"+total.toFixed(2);
+}
+
+// Funciones carrito
+function agregarAlCarrito(id){ const producto=productos.find(p=>p.id==id); if(!producto) return; const item=carrito.find(p=>p.id==id); if(item)item.cantidad++; else carrito.push({...producto,cantidad:1,precio:parseFloat(producto.precio)}); renderCarrito(); }
+function quitarDelCarrito(i){ carrito.splice(i,1); renderCarrito(); }
+function aumentarCantidad(i){ carrito[i].cantidad++; renderCarrito(); }
+function disminuirCantidad(i){ if(carrito[i].cantidad>1) carrito[i].cantidad--; else carrito.splice(i,1); renderCarrito(); }
+
+// Pago normal
+async function pagar() {
+  if(carrito.length===0){ alert("El carrito está vacío"); return; }
+  const total=carrito.reduce((sum,item)=>sum+item.precio*item.cantidad,0).toFixed(2);
+  try {
+    const res=await fetch('/create_checkout',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({amount:total,currency:'USD'}) });
+    const data=await res.json();
+    if(!data.checkoutId){ alert("Error generando checkout"); return; }
+    const shopperResultUrl='http://localhost:3000/payment_result';
+    const container=document.getElementById('payment-form'); container.innerHTML="";
+    const script=document.createElement('script');
+    script.src=`https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=${data.checkoutId}`;
+    script.crossOrigin="anonymous"; document.body.appendChild(script);
+    const form=document.createElement('form');
+    form.action=shopperResultUrl; form.className="paymentWidgets"; form.setAttribute('data-brands','VISA MASTER AMEX');
+    container.appendChild(form);
+  } catch(err){ console.error(err); alert("Error al iniciar pago."); }
+}
+
+// Google Pay
+function irAGooglePay() {
+  if(carrito.length===0){ alert("Carrito vacío"); return; }
+  const total=carrito.reduce((sum,item)=>sum+item.precio*item.cantidad,0).toFixed(2);
+  localStorage.setItem('carritoCheckout',JSON.stringify({productos:carrito,total:total}));
+  window.location.href='checkout.html';
+}
+
+// Inicialización
+cargarProductos();
+renderCarrito();
+</script>
+
+</body>
+</html>

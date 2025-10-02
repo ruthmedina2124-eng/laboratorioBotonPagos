@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+<div class="max-w-6xl mx-auto p-6">
+
+  <h1 class="text-4xl font-bold mb-6 text-center">Panel de Administración</h1>
+
+  <!-- Credenciales Datafast -->
+  <section class="bg-white p-6 rounded-xl shadow mb-8">
+    <h2 class="text-2xl font-semibold mb-4">Credenciales Datafast</h2>
+    <form id="credencialesForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <input type="text" id="mid" placeholder="MID" class="p-2 border rounded">
+      <input type="text" id="tid" placeholder="TID" class="p-2 border rounded">
+      <input type="text" id="entity_id" placeholder="Entity ID" class="p-2 border rounded">
+      <input type="text" id="access_token" placeholder="Access Token" class="p-2 border rounded">
+      <button type="submit" class="col-span-full bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Guardar Credenciales</button>
+    </form>
+  </section>
+
+  <!-- Productos -->
+  <section class="bg-white p-6 rounded-xl shadow">
+    <h2 class="text-2xl font-semibold mb-4">Productos</h2>
+
+    <form id="productoForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <input type="hidden" id="productoId">
+      <input type="text" id="nombre" placeholder="Nombre" class="p-2 border rounded">
+      <input type="number" id="precio" placeholder="Precio" class="p-2 border rounded" step="0.01">
+      <input type="text" id="imagen" placeholder="URL Imagen" class="p-2 border rounded">
+      <input type="text" id="descripcion" placeholder="Descripción" class="p-2 border rounded">
+      <button type="submit" class="col-span-full bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Guardar Producto</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full bg-gray-50">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="p-2 border">ID</th>
+            <th class="p-2 border">Nombre</th>
+            <th class="p-2 border">Precio</th>
+            <th class="p-2 border">Imagen</th>
+            <th class="p-2 border">Descripción</th>
+            <th class="p-2 border">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="productosTable"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const API = '/admin';
+let productos = [];
+
+// Credenciales
+async function cargarCredenciales() {
+  const res = await fetch(`${API}/credenciales`);
+  const data = await res.json();
+  document.getElementById('mid').value = data.mid || '';
+  document.getElementById('tid').value = data.tid || '';
+  document.getElementById('entity_id').value = data.entity_id || '';
+  document.getElementById('access_token').value = data.access_token || '';
+}
+
+document.getElementById('credencialesForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    mid: document.getElementById('mid').value,
+    tid: document.getElementById('tid').value,
+    entity_id: document.getElementById('entity_id').value,
+    access_token: document.getElementById('access_token').value
+  };
+  await fetch(`${API}/credenciales`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  alert('Credenciales guardadas!');
+});
+
+// Productos
+async function cargarProductos() {
+  const res = await fetch(`${API}/productos`);
+  productos = await res.json();
+  renderProductos();
+}
+
+function renderProductos() {
+  const tbody = document.getElementById('productosTable');
+  tbody.innerHTML = '';
+  productos.forEach(p => {
+    tbody.innerHTML += `
+      <tr class="border-b">
+        <td class="p-2 border">${p.id}</td>
+        <td class="p-2 border">${p.nombre}</td>
+        <td class="p-2 border">${p.precio}</td>
+        <td class="p-2 border"><img src="${p.imagen}" class="w-16 h-16 object-cover rounded"></td>
+        <td class="p-2 border">${p.descripcion}</td>
+        <td class="p-2 border space-x-2">
+          <button onclick="editarProducto(${p.id}, '${p.nombre}', ${p.precio}, '${p.imagen}', '${p.descripcion}')" class="bg-yellow-400 px-2 py-1 rounded hover:bg-yellow-500">Editar</button>
+          <button onclick="eliminarProducto(${p.id})" class="bg-red-500 px-2 py-1 rounded text-white hover:bg-red-600">Eliminar</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+// Formulario crear/editar producto
+document.getElementById('productoForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('productoId').value;
+  const body = {
+    nombre: document.getElementById('nombre').value,
+    precio: document.getElementById('precio').value,
+    imagen: document.getElementById('imagen').value,
+    descripcion: document.getElementById('descripcion').value
+  };
+  if(id){
+    await fetch(`${API}/productos/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  } else {
+    await fetch(`${API}/productos`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  }
+  document.getElementById('productoForm').reset();
+  cargarProductos();
+});
+
+function editarProducto(id, nombre, precio, imagen, descripcion){
+  document.getElementById('productoId').value = id;
+  document.getElementById('nombre').value = nombre;
+  document.getElementById('precio').value = precio;
+  document.getElementById('imagen').value = imagen;
+  document.getElementById('descripcion').value = descripcion;
+}
+
+async function eliminarProducto(id){
+  if(confirm('¿Eliminar producto?')){
+    await fetch(`${API}/productos/${id}`, { method:'DELETE' });
+    cargarProductos();
+  }
+}
+
+// Inicializar
+cargarCredenciales();
+cargarProductos();
+</script>
+
+</body>
+</html>

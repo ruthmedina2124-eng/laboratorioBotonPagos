@@ -1,0 +1,38 @@
+cat > .gitignore <<'EOF'
+# node
+node_modules/
+
+# Archivos sensibles / local
+credenciales.json
+.env
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+EOF
+# node
+node_modules/
+
+# Archivos sensibles / local
+credenciales.json
+.env
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/

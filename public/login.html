@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Login Administrador</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+  <div class="bg-white p-8 rounded-2xl shadow-lg w-96">
+    <h1 class="text-2xl font-bold mb-6 text-center">🔑 Login Administrador</h1>
+    <input id="username" type="text" placeholder="Usuario" class="w-full p-2 border rounded mb-4">
+    <input id="password" type="password" placeholder="Contraseña" class="w-full p-2 border rounded mb-4">
+    <button onclick="login()" class="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">Ingresar</button>
+    <p id="error" class="text-red-500 mt-2 text-sm"></p>
+  </div>
+
+<script>
+async function login() {
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  if (!username || !password) return document.getElementById('error').innerText = 'Completa los campos';
+
+  try {
+    const res = await fetch('/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      localStorage.setItem('tokenAdmin', data.token);
+      window.location.href = '/admin.html';
+    } else {
+      document.getElementById('error').innerText = data.error || 'Error de login';
+    }
+  } catch (err) {
+    document.getElementById('error').innerText = 'Error en servidor';
+    console.error(err);
+  }
+}
+</script>
+</body>
+</html>
