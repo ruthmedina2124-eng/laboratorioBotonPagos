@@ -1,154 +1,262 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<title>Admin Panel</title>
-<script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="bg-gray-100">
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-logo">⚙️</div>
+        <div>
+          <h1 class="brand-title">Panel Administrador</h1>
+          <p class="brand-subtitle">Gestión de tienda y pagos</p>
+        </div>
+      </div>
 
-<div class="max-w-6xl mx-auto p-6">
-
-  <h1 class="text-4xl font-bold mb-6 text-center">Panel de Administración</h1>
-
-  <!-- Credenciales Datafast -->
-  <section class="bg-white p-6 rounded-xl shadow mb-8">
-    <h2 class="text-2xl font-semibold mb-4">Credenciales Datafast</h2>
-    <form id="credencialesForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <input type="text" id="mid" placeholder="MID" class="p-2 border rounded">
-      <input type="text" id="tid" placeholder="TID" class="p-2 border rounded">
-      <input type="text" id="entity_id" placeholder="Entity ID" class="p-2 border rounded">
-      <input type="text" id="access_token" placeholder="Access Token" class="p-2 border rounded">
-      <button type="submit" class="col-span-full bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Guardar Credenciales</button>
-    </form>
-  </section>
-
-  <!-- Productos -->
-  <section class="bg-white p-6 rounded-xl shadow">
-    <h2 class="text-2xl font-semibold mb-4">Productos</h2>
-
-    <form id="productoForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-      <input type="hidden" id="productoId">
-      <input type="text" id="nombre" placeholder="Nombre" class="p-2 border rounded">
-      <input type="number" id="precio" placeholder="Precio" class="p-2 border rounded" step="0.01">
-      <input type="text" id="imagen" placeholder="URL Imagen" class="p-2 border rounded">
-      <input type="text" id="descripcion" placeholder="Descripción" class="p-2 border rounded">
-      <button type="submit" class="col-span-full bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Guardar Producto</button>
-    </form>
-
-    <div class="overflow-x-auto">
-      <table class="min-w-full bg-gray-50">
-        <thead>
-          <tr class="bg-gray-200">
-            <th class="p-2 border">ID</th>
-            <th class="p-2 border">Nombre</th>
-            <th class="p-2 border">Precio</th>
-            <th class="p-2 border">Imagen</th>
-            <th class="p-2 border">Descripción</th>
-            <th class="p-2 border">Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="productosTable"></tbody>
-      </table>
+      <div class="header-actions">
+        <a href="/" class="secondary-btn">Ver tienda</a>
+      </div>
     </div>
-  </section>
-</div>
+  </header>
 
-<script>
-const API = '/admin';
-let productos = [];
+  <main class="admin-layout">
+    <div class="container">
+      <div class="admin-topbar">
+        <div>
+          <h2 style="margin:0;">Administración general</h2>
+          <p style="margin:6px 0 0; color:#6b7280;">
+            Configura credenciales Datafast y administra tus productos.
+          </p>
+        </div>
+      </div>
 
-// Credenciales
-async function cargarCredenciales() {
-  const res = await fetch(`${API}/credenciales`);
-  const data = await res.json();
-  document.getElementById('mid').value = data.mid || '';
-  document.getElementById('tid').value = data.tid || '';
-  document.getElementById('entity_id').value = data.entity_id || '';
-  document.getElementById('access_token').value = data.access_token || '';
-}
+      <div class="page-grid">
+        <section class="panel">
+          <h3>Credenciales Datafast</h3>
+          <div class="form-grid">
+            <input type="text" id="mid" placeholder="MID" />
+            <input type="text" id="tid" placeholder="TID" />
+            <input type="text" id="entity_id" placeholder="Entity ID" />
+            <textarea id="access_token" placeholder="Access Token"></textarea>
+            <button class="primary-btn" onclick="guardarCredenciales()">Guardar credenciales</button>
+          </div>
+        </section>
 
-document.getElementById('credencialesForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const body = {
-    mid: document.getElementById('mid').value,
-    tid: document.getElementById('tid').value,
-    entity_id: document.getElementById('entity_id').value,
-    access_token: document.getElementById('access_token').value
-  };
-  await fetch(`${API}/credenciales`, {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify(body)
-  });
-  alert('Credenciales guardadas!');
-});
+        <section class="panel">
+          <h3 id="formTitle">Agregar producto</h3>
+          <div class="form-grid">
+            <input type="hidden" id="productoId" />
+            <input type="text" id="nombre" placeholder="Nombre del producto" />
+            <input type="number" id="precio" placeholder="Precio" step="0.01" />
+            <input type="text" id="imagen" placeholder="URL de imagen" />
+            <textarea id="descripcion" placeholder="Descripción"></textarea>
 
-// Productos
-async function cargarProductos() {
-  const res = await fetch(`${API}/productos`);
-  productos = await res.json();
-  renderProductos();
-}
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="primary-btn" onclick="guardarProducto()">Guardar producto</button>
+              <button class="secondary-btn" onclick="limpiarFormulario()">Limpiar</button>
+            </div>
+          </div>
+        </section>
+      </div>
 
-function renderProductos() {
-  const tbody = document.getElementById('productosTable');
-  tbody.innerHTML = '';
-  productos.forEach(p => {
-    tbody.innerHTML += `
-      <tr class="border-b">
-        <td class="p-2 border">${p.id}</td>
-        <td class="p-2 border">${p.nombre}</td>
-        <td class="p-2 border">${p.precio}</td>
-        <td class="p-2 border"><img src="${p.imagen}" class="w-16 h-16 object-cover rounded"></td>
-        <td class="p-2 border">${p.descripcion}</td>
-        <td class="p-2 border space-x-2">
-          <button onclick="editarProducto(${p.id}, '${p.nombre}', ${p.precio}, '${p.imagen}', '${p.descripcion}')" class="bg-yellow-400 px-2 py-1 rounded hover:bg-yellow-500">Editar</button>
-          <button onclick="eliminarProducto(${p.id})" class="bg-red-500 px-2 py-1 rounded text-white hover:bg-red-600">Eliminar</button>
-        </td>
-      </tr>
-    `;
-  });
-}
+      <section style="margin-top: 28px;">
+        <div class="admin-topbar">
+          <div>
+            <h3 style="margin:0;">Productos registrados</h3>
+            <p style="margin:6px 0 0; color:#6b7280;">
+              Administra tu catálogo visible en la tienda.
+            </p>
+          </div>
+        </div>
 
-// Formulario crear/editar producto
-document.getElementById('productoForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const id = document.getElementById('productoId').value;
-  const body = {
-    nombre: document.getElementById('nombre').value,
-    precio: document.getElementById('precio').value,
-    imagen: document.getElementById('imagen').value,
-    descripcion: document.getElementById('descripcion').value
-  };
-  if(id){
-    await fetch(`${API}/productos/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
-  } else {
-    await fetch(`${API}/productos`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
-  }
-  document.getElementById('productoForm').reset();
-  cargarProductos();
-});
+        <div id="adminProducts" class="admin-products"></div>
+      </section>
+    </div>
+  </main>
 
-function editarProducto(id, nombre, precio, imagen, descripcion){
-  document.getElementById('productoId').value = id;
-  document.getElementById('nombre').value = nombre;
-  document.getElementById('precio').value = precio;
-  document.getElementById('imagen').value = imagen;
-  document.getElementById('descripcion').value = descripcion;
-}
+  <script>
+    async function cargarCredenciales() {
+      try {
+        const res = await fetch('/admin/credenciales');
+        const data = await res.json();
 
-async function eliminarProducto(id){
-  if(confirm('¿Eliminar producto?')){
-    await fetch(`${API}/productos/${id}`, { method:'DELETE' });
-    cargarProductos();
-  }
-}
+        document.getElementById('mid').value = data.mid || '';
+        document.getElementById('tid').value = data.tid || '';
+        document.getElementById('entity_id').value = data.entity_id || '';
+        document.getElementById('access_token').value = data.access_token || '';
+      } catch (error) {
+        console.error('Error cargando credenciales:', error);
+      }
+    }
 
-// Inicializar
-cargarCredenciales();
-cargarProductos();
-</script>
+    async function guardarCredenciales() {
+      const payload = {
+        mid: document.getElementById('mid').value.trim(),
+        tid: document.getElementById('tid').value.trim(),
+        entity_id: document.getElementById('entity_id').value.trim(),
+        access_token: document.getElementById('access_token').value.trim()
+      };
 
+      try {
+        const res = await fetch('/admin/credenciales', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert(data.error || 'No se pudieron guardar las credenciales');
+          return;
+        }
+
+        alert('Credenciales guardadas correctamente');
+      } catch (error) {
+        console.error('Error guardando credenciales:', error);
+        alert('Error al guardar credenciales');
+      }
+    }
+
+    async function cargarProductosAdmin() {
+      try {
+        const res = await fetch('/admin/productos');
+        const productos = await res.json();
+
+        const cont = document.getElementById('adminProducts');
+
+        if (!Array.isArray(productos) || !productos.length) {
+          cont.innerHTML = `
+            <div class="empty-state">
+              <h3>No hay productos registrados</h3>
+              <p>Agrega tu primer producto desde el formulario.</p>
+            </div>
+          `;
+          return;
+        }
+
+        cont.innerHTML = productos.map(producto => `
+          <article class="admin-card">
+            <img src="${producto.imagen || 'https://via.placeholder.com/300x300?text=Producto'}" alt="${producto.nombre}" />
+
+            <div>
+              <h4>${producto.nombre}</h4>
+              <p style="margin-bottom:8px;">${producto.descripcion || 'Sin descripción disponible.'}</p>
+              <p><strong>Precio:</strong> $${Number(producto.precio).toFixed(2)}</p>
+            </div>
+
+            <div class="admin-actions">
+              <button class="secondary-btn" onclick='editarProducto(${JSON.stringify(producto)})'>
+                Editar
+              </button>
+              <button class="danger-btn" onclick="eliminarProducto(${producto.id})">
+                Eliminar
+              </button>
+            </div>
+          </article>
+        `).join('');
+      } catch (error) {
+        console.error('Error cargando productos:', error);
+      }
+    }
+
+    async function guardarProducto() {
+      const id = document.getElementById('productoId').value.trim();
+      const payload = {
+        nombre: document.getElementById('nombre').value.trim(),
+        precio: document.getElementById('precio').value.trim(),
+        imagen: document.getElementById('imagen').value.trim(),
+        descripcion: document.getElementById('descripcion').value.trim()
+      };
+
+      if (!payload.nombre || !payload.precio) {
+        alert('Nombre y precio son obligatorios');
+        return;
+      }
+
+      try {
+        let res;
+
+        if (id) {
+          res = await fetch(`/admin/productos/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } else {
+          res = await fetch('/admin/productos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert(data.error || 'No se pudo guardar el producto');
+          return;
+        }
+
+        limpiarFormulario();
+        cargarProductosAdmin();
+        alert(id ? 'Producto actualizado correctamente' : 'Producto agregado correctamente');
+      } catch (error) {
+        console.error('Error guardando producto:', error);
+        alert('Error al guardar producto');
+      }
+    }
+
+    function editarProducto(producto) {
+      document.getElementById('productoId').value = producto.id || '';
+      document.getElementById('nombre').value = producto.nombre || '';
+      document.getElementById('precio').value = producto.precio || '';
+      document.getElementById('imagen').value = producto.imagen || '';
+      document.getElementById('descripcion').value = producto.descripcion || '';
+      document.getElementById('formTitle').textContent = 'Editar producto';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('productoId').value = '';
+      document.getElementById('nombre').value = '';
+      document.getElementById('precio').value = '';
+      document.getElementById('imagen').value = '';
+      document.getElementById('descripcion').value = '';
+      document.getElementById('formTitle').textContent = 'Agregar producto';
+    }
+
+    async function eliminarProducto(id) {
+      const ok = confirm('¿Deseas eliminar este producto?');
+      if (!ok) return;
+
+      try {
+        const res = await fetch(`/admin/productos/${id}`, {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert(data.error || 'No se pudo eliminar el producto');
+          return;
+        }
+
+        cargarProductosAdmin();
+        alert('Producto eliminado correctamente');
+      } catch (error) {
+        console.error('Error eliminando producto:', error);
+        alert('Error al eliminar producto');
+      }
+    }
+
+    cargarCredenciales();
+    cargarProductosAdmin();
+  </script>
 </body>
 </html>

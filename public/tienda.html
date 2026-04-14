@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-logo">🛍️</div>
+        <div>
+          <h1 class="brand-title">Mi Tienda</h1>
+          <p class="brand-subtitle">Compra fácil y rápido</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Buscar productos..."
+          />
+        </div>
+
+        <a href="/carrito.html" class="cart-button">
+          <span>Carrito</span>
+          <span class="cart-badge" id="cartCount">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-content">
+        <div>
+          <p class="hero-tag">Tienda online</p>
+          <h2>Encuentra productos increíbles para ti</h2>
+          <p>
+            Explora nuestro catálogo, agrega al carrito y finaliza tu compra
+            de forma simple.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <div class="container">
+        <div class="section-top">
+          <div>
+            <h3>Productos</h3>
+            <p id="resultsText">Cargando productos...</p>
+          </div>
+        </div>
+
+        <div id="productsGrid" class="products-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    let productos = [];
+    let productosFiltrados = [];
+
+    async function cargarProductos() {
+      try {
+        const res = await fetch('/admin/productos');
+        const data = await res.json();
+
+        productos = Array.isArray(data) ? data : [];
+        productosFiltrados = [...productos];
+
+        renderProductos();
+        actualizarContadorCarrito();
+      } catch (error) {
+        console.error('Error cargando productos:', error);
+        document.getElementById('productsGrid').innerHTML = `
+          <div class="empty-state">
+            <h3>No se pudieron cargar los productos</h3>
+            <p>Revisa la conexión o el servidor.</p>
+          </div>
+        `;
+      }
+    }
+
+    function renderProductos() {
+      const grid = document.getElementById('productsGrid');
+      const resultsText = document.getElementById('resultsText');
+
+      resultsText.textContent = `${productosFiltrados.length} producto(s) disponibles`;
+
+      if (!productosFiltrados.length) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h3>No encontramos productos</h3>
+            <p>Prueba con otra búsqueda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = productosFiltrados.map(producto => `
+        <article class="product-card">
+          <div class="product-image-wrap">
+            <img
+              src="${producto.imagen || 'https://via.placeholder.com/400x300?text=Producto'}"
+              alt="${producto.nombre}"
+              class="product-image"
+            />
+          </div>
+
+          <div class="product-info">
+            <h4 class="product-title">${producto.nombre}</h4>
+            <p class="product-description">${producto.descripcion || 'Sin descripción disponible.'}</p>
+
+            <div class="product-footer">
+              <div class="product-price">$${Number(producto.precio).toFixed(2)}</div>
+              <button class="primary-btn" onclick="agregarProducto(${producto.id})">
+                Agregar
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function agregarProducto(id) {
+      const producto = productos.find(p => Number(p.id) === Number(id));
+      if (!producto) return;
+
+      agregarAlCarrito({
+        id: producto.id,
+        nombre: producto.nombre,
+        precio: Number(producto.precio),
+        imagen: producto.imagen || '',
+        descripcion: producto.descripcion || '',
+        cantidad: 1
+      });
+
+      actualizarContadorCarrito();
+      mostrarToast(`"${producto.nombre}" fue agregado al carrito`);
+    }
+
+    function filtrarProductos() {
+      const value = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      productosFiltrados = productos.filter(producto => {
+        const nombre = (producto.nombre || '').toLowerCase();
+        const descripcion = (producto.descripcion || '').toLowerCase();
+        return nombre.includes(value) || descripcion.includes(value);
+      });
+
+      renderProductos();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', filtrarProductos);
+
+    cargarProductos();
+  </script>
+</body>
+</html>

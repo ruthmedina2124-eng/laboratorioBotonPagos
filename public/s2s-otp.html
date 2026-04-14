@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validación OTP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+    <h1 class="text-2xl font-bold mb-2">Validación OTP</h1>
+    <p class="text-slate-500 mb-6">Ingresa el código de 6 dígitos enviado por el banco.</p>
+
+    <form id="otpForm" class="space-y-4">
+      <input id="otp" maxlength="6" class="w-full border border-slate-300 rounded-2xl px-4 py-3 text-center text-2xl tracking-[0.4em]" placeholder="000000" required />
+      <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-2xl">
+        Validar OTP
+      </button>
+    </form>
+
+    <div id="msg" class="mt-4 text-sm"></div>
+  </div>
+
+<script>
+  document.getElementById('otpForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const redirect = JSON.parse(sessionStorage.getItem('s2s_redirect') || '{}');
+    const paymentId = sessionStorage.getItem('s2s_payment_id');
+    const otp = document.getElementById('otp').value;
+    const msg = document.getElementById('msg');
+
+
+console.log('REDIRECT LEÍDO EN OTP:', redirect);
+
+const firstParam = redirect?.parameters?.[0];
+
+if (!firstParam) {
+  msg.textContent = 'Redirect sin parámetros';
+  return;
+}
+
+if (firstParam.name !== 'DFOTP_PL') {
+  msg.textContent = `Parámetro OTP incorrecto: ${firstParam.name}`;
+  return;
+}
+
+if (
+  !firstParam.value ||
+  typeof firstParam.value !== 'string' ||
+  firstParam.value.includes('<!DOCTYPE') ||
+  firstParam.value.startsWith('ERROR:')
+) {
+  msg.textContent = 'DFOTP_PL inválido o corrupto. Vuelve a generar la transacción.';
+  console.error('DFOTP_PL corrupto:', firstParam.value);
+  return;
+}
+    try {
+      const res = await fetch('/s2s/otp', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ redirect, otp, paymentId })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        msg.textContent = data.error || 'OTP inválido';
+        return;
+      }
+
+      window.location.href = `/s2s-result.html?id=${encodeURIComponent(paymentId)}`;
+    } catch (err) {
+      console.error(err);
+      msg.textContent = 'Error validando OTP';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pago Server to Server</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-900">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Pago Server to Server</h1>
+        <p class="text-slate-500 text-sm">Formulario directo de tarjeta</p>
+      </div>
+      <a href="/checkout.html" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">
+        Volver
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-8">
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-xl font-bold mb-5">Datos de la tarjeta</h2>
+
+      <form id="s2sForm" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Marca</label>
+            <select id="paymentBrand" class="w-full border border-slate-300 rounded-xl px-4 py-3">
+              <option value="VISA">VISA</option>
+              <option value="MASTER">MASTER</option>
+              <option value="AMEX">AMEX</option>
+              <option value="DINERS">DINERS</option>
+              <option value="DISCOVER">DISCOVER</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Titular</label>
+            <input id="cardHolder" class="w-full border border-slate-300 rounded-xl px-4 py-3" placeholder="Nombre del titular" required />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Número de tarjeta</label>
+          <input id="cardNumber" class="w-full border border-slate-300 rounded-xl px-4 py-3" placeholder="4111111111111111" required />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Mes</label>
+            <input id="expiryMonth" class="w-full border border-slate-300 rounded-xl px-4 py-3" placeholder="12" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Año</label>
+            <input id="expiryYear" class="w-full border border-slate-300 rounded-xl px-4 py-3" placeholder="2030" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">CVV</label>
+            <input id="cardCvv" class="w-full border border-slate-300 rounded-xl px-4 py-3" placeholder="123" required />
+          </div>
+        </div>
+
+        <hr class="my-6">
+
+        <h3 class="text-lg font-semibold">Datos del cliente</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input id="givenName" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Primer nombre" required />
+          <input id="middleName" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Segundo nombre" />
+          <input id="surname" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Apellido" required />
+          <input id="email" type="email" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Email" required />
+          <input id="phone" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Teléfono" required />
+          <input id="merchantCustomerId" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="ID cliente en comercio" required />
+          <input id="identificationDocId" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Cédula / documento" required />
+          <input id="merchantTransactionId" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="ID transacción único" required />
+        </div>
+
+        <hr class="my-6">
+
+        <h3 class="text-lg font-semibold">Direcciones</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input id="billingCity" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Ciudad facturación" required />
+          <input id="billingStreet1" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Dirección facturación" required />
+          <input id="shippingCity" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Ciudad envío" required />
+          <input id="shippingStreet1" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Dirección envío" required />
+        </div>
+
+        <hr class="my-6">
+
+        <h3 class="text-lg font-semibold">Impuestos y crédito</h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input id="base0" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Base 0" value="0.00" required />
+          <input id="baseImp" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="Base imponible" value="0.00" required />
+          <input id="iva" class="border border-slate-300 rounded-xl px-4 py-3" placeholder="IVA" value="0.00" required />
+          <select id="tipoCredito" class="border border-slate-300 rounded-xl px-4 py-3">
+            <option value="00">Corriente</option>
+            <option value="01">Diferido Corriente</option>
+            <option value="02">Diferido con Interés</option>
+            <option value="03">Diferido sin Interés</option>
+            <option value="07">Dif. con Interés + Gracia</option>
+            <option value="09">Dif. sin Interés + Gracia</option>
+            <option value="21">Diferido Plus</option>
+            <option value="22">Diferido Especial</option>
+          </select>
+          <input id="installments" class="border border-slate-300 rounded-xl px-4 py-3 md:col-span-2" placeholder="Cuotas" value="0" />
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-2xl">
+          Procesar pago S2S
+        </button>
+      </form>
+
+      <div id="message" class="mt-4 text-sm"></div>
+    </section>
+
+    <aside class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-xl font-bold mb-4">Resumen</h2>
+      <div id="resumenCarrito" class="space-y-3"></div>
+      <div class="border-t border-slate-200 mt-4 pt-4 flex justify-between text-xl font-bold">
+        <span>Total</span>
+        <span id="totalResumen">$0.00</span>
+      </div>
+      <p class="text-xs text-slate-500 mt-4">
+        Flujo Server to Server de pruebas.
+      </p>
+    </aside>
+  </main>
+
+<script>
+  const carritoData = JSON.parse(localStorage.getItem('carritoCheckout') || '{}');
+  const carrito = Array.isArray(carritoData.productos) ? carritoData.productos : [];
+
+  function calcularTotalCarrito() {
+    return carrito.reduce((acc, item) => {
+      const precio = Number(item.precio || 0);
+      const cantidad = Number(item.cantidad || 0);
+      return acc + (precio * cantidad);
+    }, 0);
+  }
+
+  const total = calcularTotalCarrito();
+
+  function renderResumen() {
+    const cont = document.getElementById('resumenCarrito');
+    const totalEl = document.getElementById('totalResumen');
+
+    if (!carrito.length) {
+      cont.innerHTML = `
+        <div class="text-sm text-slate-500">
+          No hay productos en el carrito.
+        </div>
+      `;
+      totalEl.textContent = '$0.00';
+      return;
+    }
+
+    cont.innerHTML = carrito.map(item => `
+      <div class="flex justify-between gap-4 text-sm">
+        <span>${item.nombre} x ${item.cantidad}</span>
+        <span>$${(Number(item.precio || 0) * Number(item.cantidad || 0)).toFixed(2)}</span>
+      </div>
+    `).join('');
+
+    totalEl.textContent = `$${total.toFixed(2)}`;
+  }
+
+  renderResumen();
+
+  document.getElementById('merchantTransactionId').value = 'S2S-' + Date.now();
+
+  document.getElementById('s2sForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const msg = document.getElementById('message');
+
+    if (!carrito.length || total <= 0) {
+      msg.textContent = 'El carrito está vacío o el total es inválido.';
+      return;
+    }
+
+    const payload = {
+      amount: total.toFixed(2),
+      currency: 'USD',
+      paymentBrand: document.getElementById('paymentBrand').value,
+      card: {
+        holder: document.getElementById('cardHolder').value,
+        number: document.getElementById('cardNumber').value,
+        expiryYear: document.getElementById('expiryYear').value,
+        expiryMonth: document.getElementById('expiryMonth').value,
+        cvv: document.getElementById('cardCvv').value
+      },
+      customer: {
+        givenName: document.getElementById('givenName').value,
+        middleName: document.getElementById('middleName').value,
+        surname: document.getElementById('surname').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        merchantCustomerId: document.getElementById('merchantCustomerId').value,
+        identificationDocId: document.getElementById('identificationDocId').value
+      },
+      merchantTransactionId: document.getElementById('merchantTransactionId').value,
+      billing: {
+        city: document.getElementById('billingCity').value,
+        street1: document.getElementById('billingStreet1').value,
+        country: 'EC'
+      },
+      shipping: {
+        city: document.getElementById('shippingCity').value,
+        street1: document.getElementById('shippingStreet1').value,
+        country: 'EC'
+      },
+      taxes: {
+        base0: document.getElementById('base0').value,
+        baseImp: document.getElementById('baseImp').value,
+        iva: document.getElementById('iva').value
+      },
+      credito: {
+        tipo: document.getElementById('tipoCredito').value,
+        installments: document.getElementById('installments').value
+      }
+    };
+
+    msg.textContent = `Procesando pago por $${payload.amount}...`;
+
+    try {
+      const res = await fetch('/s2s/payment', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      console.log('RESPUESTA COMPLETA /s2s/payment:', data);
+      console.log('REDIRECT ORIGINAL PAYMENT:', data.redirect);
+
+      if (!res.ok) {
+        msg.textContent = data.error || 'Error procesando pago';
+        return;
+      }
+
+      if (data.flow === 'redirect') {
+        const firstParam = data.redirect?.parameters?.[0];
+
+        const otpCorrupto =
+          !firstParam ||
+          firstParam.name !== 'DFOTP_PL' ||
+          !firstParam.value ||
+          typeof firstParam.value !== 'string' ||
+          firstParam.value.includes('<!DOCTYPE') ||
+          firstParam.value.startsWith('ERROR:');
+
+        sessionStorage.setItem('s2s_redirect', JSON.stringify(data.redirect || {}));
+        sessionStorage.setItem('s2s_payment_id', data.paymentId);
+        sessionStorage.setItem('s2s_otp_corrupto', otpCorrupto ? '1' : '0');
+
+        msg.textContent = otpCorrupto
+          ? 'OTP con respuesta inválida en test. Abriendo pantalla OTP de todas formas...'
+          : 'Transacción pendiente de OTP. Redirigiendo...';
+
+        setTimeout(() => {
+          window.location.href = '/s2s-otp.html';
+        }, 700);
+
+        return;
+      }
+
+      if (data.flow === 'sync') {
+        window.location.href = `/s2s-result.html?id=${encodeURIComponent(data.paymentId)}`;
+        return;
+      }
+
+      msg.textContent = 'No se pudo determinar el flujo de la transacción.';
+    } catch (err) {
+      console.error('ERROR COMPLETO S2S:', err);
+      msg.textContent = 'Error inesperado: ' + (err.message || 'sin detalle');
+    }
+  });
+</script>
+</body>
+</html>

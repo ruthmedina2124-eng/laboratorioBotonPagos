@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' 
+             https://eu-test.oppwa.com 
+             https://cdn.tailwindcss.com 
+             https://p11.techlab-cdn.com
+             blob:;
+  style-src 'self' 'unsafe-inline' 
+             https://cdn.tailwindcss.com 
+             https://fonts.googleapis.com 
+             https://eu-test.oppwa.com;
+  font-src 'self' https://fonts.gstatic.com;
+  connect-src 'self' https://eu-test.oppwa.com;
+  img-src 'self' data:;
+  frame-src https://*.oppwa.com https://*.techlab-cdn.com;
+  ">
+  <title>Checkout - Tarjeta</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center">
+
+<main class="max-w-3xl w-full px-6 mt-12">
+  <h1 class="text-3xl font-bold mb-6">Pago con tarjeta</h1>
+
+  <div id="checkout-carrito" class="bg-white rounded-3xl shadow-lg p-6 mb-6"></div>
+
+  <div id="payment-form" class="mb-4"></div>
+
+  <button
+    onclick="volverAlCheckout()"
+    class="w-full bg-gray-700 hover:bg-gray-800 text-white font-semibold py-3 px-6 rounded-xl shadow"
+  >
+    Volver
+  </button>
+</main>
+
+<script>
+const carritoData = JSON.parse(localStorage.getItem('carritoCheckout') || '{}');
+const carrito = carritoData.productos || [];
+const total = Number(carritoData.total || 0);
+
+const cont = document.getElementById('checkout-carrito');
+
+if (carrito.length === 0) {
+  cont.innerHTML = `
+    <div class="text-center py-4 text-red-600 font-semibold">
+      Tu carrito está vacío
+    </div>
+  `;
+} else {
+  let html = '<ul class="divide-y divide-gray-200">';
+  carrito.forEach(item => {
+    const subtotal = (Number(item.precio) * Number(item.cantidad)).toFixed(2);
+    html += `
+      <li class="py-2 flex justify-between">
+        <span>${item.nombre} x ${item.cantidad}</span>
+        <span>$${subtotal}</span>
+      </li>
+    `;
+  });
+  html += `</ul>
+    <div class="text-right mt-4 font-bold text-xl">
+      Total: $${total.toFixed(2)}
+    </div>`;
+  cont.innerHTML = html;
+}
+
+async function cargarWidgetTarjeta() {
+  if (carrito.length === 0) return;
+
+  try {
+    const res = await fetch('/create_checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: total.toFixed(2),
+        currency: 'USD'
+      })
+    });
+
+    const data = await res.json();
+    console.log('Respuesta /create_checkout:', data);
+
+    if (!data.checkoutId) {
+      throw new Error('No se recibió checkoutId válido');
+    }
+
+    const container = document.getElementById('payment-form');
+    container.innerHTML = `
+      <form action="/payment_result" class="paymentWidgets" data-brands="VISA MASTER AMEX"></form>
+    `;
+
+    const script = document.createElement('script');
+    script.src = `https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=${data.checkoutId}`;
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    container.appendChild(script);
+
+  } catch (error) {
+    console.error('Error cargando widget:', error);
+    document.getElementById('payment-form').innerHTML = `
+      <div class="bg-red-100 text-red-700 p-4 rounded-xl">
+        Error al cargar el formulario de pago.
+      </div>
+    `;
+  }
+}
+
+function volverAlCheckout() {
+  window.location.href = '/checkout.html';
+}
+
+cargarWidgetTarjeta();
+</script>
+
+</body>
+</html>

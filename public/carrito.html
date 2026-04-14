@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carrito</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-logo">🛍️</div>
+        <div>
+          <h1 class="brand-title">Mi Tienda</h1>
+          <p class="brand-subtitle">Tu carrito de compras</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="/" class="secondary-btn">Seguir comprando</a>
+        <a href="/carrito.html" class="cart-button">
+          <span>Carrito</span>
+          <span class="cart-badge" id="cartCount">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-section">
+    <div class="container page-grid">
+      <section class="panel">
+        <h2>Productos en tu carrito</h2>
+        <div id="cartItems"></div>
+      </section>
+
+      <aside class="panel">
+        <h3>Resumen</h3>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="subtotalValue">$0.00</span>
+        </div>
+
+        <div class="summary-row">
+          <span>Envío</span>
+          <span>Gratis</span>
+        </div>
+
+        <div class="summary-row">
+          <span>Impuestos</span>
+          <span>Se calculan según tu integración</span>
+        </div>
+
+        <div class="summary-total">
+          <span>Total</span>
+          <span id="totalValue">$0.00</span>
+        </div>
+
+        <button class="primary-btn" style="width: 100%; margin-top: 10px;" onclick="irAlCheckout()">
+          Ir al checkout
+        </button>
+
+        <button class="secondary-btn" style="width: 100%; margin-top: 10px;" onclick="vaciarCarrito()">
+          Vaciar carrito
+        </button>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    function renderCarritoPage() {
+      const carrito = obtenerCarrito();
+      const cartItems = document.getElementById('cartItems');
+      const subtotalValue = document.getElementById('subtotalValue');
+      const totalValue = document.getElementById('totalValue');
+
+      if (!carrito.length) {
+        cartItems.innerHTML = `
+          <div class="empty-state">
+            <h3>Tu carrito está vacío</h3>
+            <p>Agrega productos para comenzar tu compra.</p>
+            <a href="/" class="primary-btn" style="display:inline-block; margin-top: 12px;">
+              Ir a la tienda
+            </a>
+          </div>
+        `;
+        subtotalValue.textContent = '$0.00';
+        totalValue.textContent = '$0.00';
+        actualizarContadorCarrito();
+        return;
+      }
+
+      const total = carrito.reduce((acc, item) => {
+        return acc + (Number(item.precio) * Number(item.cantidad));
+      }, 0);
+
+      cartItems.innerHTML = carrito.map(item => `
+        <article class="cart-item">
+          <img src="${item.imagen || 'https://via.placeholder.com/300x300?text=Producto'}" alt="${item.nombre}" />
+          
+          <div>
+            <h4 class="cart-item-title">${item.nombre}</h4>
+            <p class="cart-item-desc">${item.descripcion || 'Sin descripción disponible.'}</p>
+            <p><strong>Precio:</strong> $${Number(item.precio).toFixed(2)}</p>
+
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="cambiarCantidad(${item.id}, -1)">-</button>
+              <span>${item.cantidad}</span>
+              <button class="qty-btn" onclick="cambiarCantidad(${item.id}, 1)">+</button>
+            </div>
+          </div>
+
+          <div style="text-align:right;">
+            <p style="margin:0 0 12px;"><strong>$${(Number(item.precio) * Number(item.cantidad)).toFixed(2)}</strong></p>
+            <button class="danger-btn" onclick="eliminarDelCarrito(${item.id})">Eliminar</button>
+          </div>
+        </article>
+      `).join('');
+
+      subtotalValue.textContent = `$${total.toFixed(2)}`;
+      totalValue.textContent = `$${total.toFixed(2)}`;
+      actualizarContadorCarrito();
+    }
+
+    function cambiarCantidad(id, cambio) {
+      const carrito = obtenerCarrito();
+      const item = carrito.find(p => Number(p.id) === Number(id));
+
+      if (!item) return;
+
+      item.cantidad += cambio;
+
+      if (item.cantidad <= 0) {
+        const nuevoCarrito = carrito.filter(p => Number(p.id) !== Number(id));
+        guardarCarritoGlobal(nuevoCarrito);
+      } else {
+        guardarCarritoGlobal(carrito);
+      }
+
+      renderCarritoPage();
+    }
+
+    function eliminarDelCarrito(id) {
+      const carrito = obtenerCarrito().filter(p => Number(p.id) !== Number(id));
+      guardarCarritoGlobal(carrito);
+      renderCarritoPage();
+      mostrarToast('Producto eliminado del carrito');
+    }
+
+    function vaciarCarrito() {
+      guardarCarritoGlobal([]);
+      renderCarritoPage();
+      mostrarToast('Carrito vaciado');
+    }
+
+    function irAlCheckout() {
+      const carrito = obtenerCarrito();
+
+      if (!carrito.length) {
+        mostrarToast('Tu carrito está vacío');
+        return;
+      }
+
+      window.location.href = '/checkout.html';
+    }
+
+    renderCarritoPage();
+  </script>
+</body>
+</html>

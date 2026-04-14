@@ -1,72 +1,328 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="
-default-src 'self';
-script-src 'self' 'unsafe-inline' 'unsafe-eval' 
-           https://eu-test.oppwa.com 
-           https://cdn.tailwindcss.com 
-           https://p11.techlab-cdn.com
-           https://pay.google.com
-           blob:;
-style-src 'self' 'unsafe-inline' 
-           https://cdn.tailwindcss.com 
-           https://fonts.googleapis.com 
-           https://eu-test.oppwa.com;
-font-src 'self' https://fonts.gstatic.com;
-connect-src 'self' https://eu-test.oppwa.com https://pay.google.com https://*.gstatic.com;
-img-src 'self' data:;
-frame-src https://*.oppwa.com https://*.techlab-cdn.com https://pay.google.com;
-">
-
-<title>Checkout - Google Pay</title>
-<script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' 
+             https://eu-test.oppwa.com 
+             https://cdn.tailwindcss.com 
+             https://p11.techlab-cdn.com
+             https://pay.google.com
+             blob:;
+  style-src 'self' 'unsafe-inline' 
+             https://cdn.tailwindcss.com 
+             https://fonts.googleapis.com 
+             https://eu-test.oppwa.com;
+  font-src 'self' https://fonts.gstatic.com;
+  connect-src 'self' https://eu-test.oppwa.com https://pay.google.com https://*.gstatic.com;
+  img-src 'self' data: https:;
+  frame-src https://*.oppwa.com https://*.techlab-cdn.com https://pay.google.com;
+  ">
+  <title>Checkout</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script async
+    src="https://pay.google.com/gp/p/js/pay.js"
+    onload="onGooglePayLoaded()"></script>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col items-center">
+<body class="bg-slate-100 text-slate-900 min-h-screen">
 
-<main class="max-w-3xl w-full px-6 mt-12">
-  <h1 class="text-3xl font-bold mb-6">Checkout</h1>
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white grid place-items-center text-xl shadow-lg">🛍️</div>
+        <div>
+          <h1 class="text-xl font-bold leading-tight">Mi Tienda</h1>
+          <p class="text-sm text-slate-500">Checkout seguro</p>
+        </div>
+      </a>
 
-  <div id="checkout-carrito" class="bg-white rounded-3xl shadow-lg p-6 mb-6"></div>
+      <div class="flex items-center gap-3">
+        <button
+          onclick="volverATienda()"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-medium transition"
+        >
+          Seguir comprando
+        </button>
+        <a
+          href="/carrito.html"
+          class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-semibold shadow hover:bg-black transition"
+        >
+          Ver carrito
+        </a>
+      </div>
+    </div>
+  </header>
 
-  <div id="payment-form"></div>
-</main>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div class="mb-8">
+      <p class="text-sm uppercase tracking-[0.18em] text-slate-500 font-semibold mb-2">Finaliza tu compra</p>
+      <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">Revisa tu pedido y elige cómo pagar</h2>
+      <p class="text-slate-600 mt-2 max-w-2xl">
+        Ajusta cantidades, elimina productos si lo necesitas y continúa con tu método de pago preferido.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[1.35fr_0.9fr] gap-8 items-start">
+      
+      <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 sm:px-8 py-6 border-b border-slate-200">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <h3 class="text-2xl font-bold">Tu carrito</h3>
+              <p class="text-slate-500 mt-1">Edita los productos antes de continuar</p>
+            </div>
+            <div class="px-4 py-2 rounded-2xl bg-slate-100 text-slate-700 font-semibold text-sm">
+              <span id="cartItemsCount">0</span> producto(s)
+            </div>
+          </div>
+        </div>
+
+        <div id="checkout-carrito" class="p-6 sm:p-8"></div>
+      </section>
+
+      <aside class="space-y-6">
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-6 py-5 border-b border-slate-200">
+            <h3 class="text-xl font-bold">Resumen del pedido</h3>
+          </div>
+
+          <div class="p-6 space-y-4">
+            <div class="flex justify-between text-slate-600">
+              <span>Subtotal</span>
+              <span id="subtotalResumen">$0.00</span>
+            </div>
+
+            <div class="flex justify-between text-slate-600">
+              <span>Envío</span>
+              <span>Gratis</span>
+            </div>
+
+            <div class="flex justify-between text-slate-600">
+              <span>Impuestos</span>
+              <span>Incluidos en tu integración</span>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 flex justify-between items-center">
+              <span class="text-lg font-semibold">Total</span>
+              <span id="totalResumen" class="text-3xl font-extrabold tracking-tight">$0.00</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-6 py-5 border-b border-slate-200">
+            <h3 class="text-xl font-bold">Métodos de pago</h3>
+            <p class="text-slate-500 text-sm mt-1">Usa Google Pay o continúa con tarjeta</p>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div class="flex items-center justify-between gap-3 mb-3">
+                <div>
+                  <p class="font-semibold">Google Pay</p>
+                  <p class="text-sm text-slate-500">Pago rápido desde tu billetera</p>
+                </div>
+                <span class="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                  Rápido
+                </span>
+              </div>
+              <div id="payment-form"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 p-4">
+              <div class="mb-4">
+                <p class="font-semibold">Pago con tarjeta</p>
+                <p class="text-sm text-slate-500">Continúa al formulario clásico de pago</p>
+              </div>
+
+              <button
+                onclick="irAPagoTarjeta()"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 px-6 rounded-2xl shadow-sm transition"
+              >
+                Pagar con tarjeta
+              </button>
+              <button
+  onclick="window.location.href='/s2s.html'"
+  class="w-full bg-slate-900 hover:bg-black text-white font-semibold py-3.5 px-6 rounded-2xl shadow-sm transition"
+>
+  Pagar con Server to Server
+</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+    </div>
+  </main>
 
 <script>
-const carritoData = JSON.parse(localStorage.getItem('carritoCheckout') || '{}');
-const carrito = carritoData.productos || [];
-const total = carritoData.total || 0;
+let carritoData = JSON.parse(localStorage.getItem('carritoCheckout') || '{}');
+let carrito = carritoData.productos || [];
 
-// Renderizar resumen del carrito
-const cont = document.getElementById('checkout-carrito');
-let html = '<ul class="divide-y divide-gray-200">';
-carrito.forEach(item => {
-  const subtotal = (item.precio * item.cantidad).toFixed(2);
-  html += `<li class="py-2 flex justify-between">
-    <span>${item.nombre} x ${item.cantidad}</span>
-    <span>$${subtotal}</span>
-  </li>`;
-});
-html += `</ul><div class="text-right mt-4 font-bold text-xl">Total: $${total}</div>`;
-cont.innerHTML = html;
+function calcularTotal() {
+  return carrito.reduce((acc, item) => acc + (Number(item.precio) * Number(item.cantidad)), 0);
+}
 
-// Configuración del widget Fast Checkout
+function guardarCarrito() {
+  const total = calcularTotal();
+  localStorage.setItem('carritoCheckout', JSON.stringify({
+    productos: carrito,
+    total: Number(total.toFixed(2))
+  }));
+}
+
+function actualizarResumenLateral() {
+  const total = calcularTotal();
+  const cantidad = carrito.reduce((acc, item) => acc + Number(item.cantidad), 0);
+
+  document.getElementById('subtotalResumen').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('totalResumen').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('cartItemsCount').textContent = cantidad;
+}
+
+function renderCarrito() {
+  const cont = document.getElementById('checkout-carrito');
+
+  if (carrito.length === 0) {
+    cont.innerHTML = `
+      <div class="text-center py-12">
+        <div class="w-20 h-20 mx-auto rounded-full bg-slate-100 grid place-items-center text-3xl mb-4">🛒</div>
+        <p class="text-red-600 font-semibold text-lg mb-2">Tu carrito está vacío</p>
+        <p class="text-slate-500 mb-6">Agrega productos antes de continuar al pago.</p>
+        <button
+          onclick="volverATienda()"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-2xl transition"
+        >
+          Ir a la tienda
+        </button>
+      </div>
+    `;
+    document.getElementById('payment-form').innerHTML = '';
+    actualizarResumenLateral();
+    return;
+  }
+
+  let html = '<div class="space-y-5">';
+  carrito.forEach((item, index) => {
+    const subtotal = (Number(item.precio) * Number(item.cantidad)).toFixed(2);
+
+    html += `
+      <article class="rounded-3xl border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row gap-4 sm:gap-5">
+          
+          <div class="w-full sm:w-28 h-28 rounded-2xl overflow-hidden bg-slate-100 shrink-0">
+            <img
+              src="${item.imagen || 'https://via.placeholder.com/300x300?text=Producto'}"
+              alt="${item.nombre}"
+              class="w-full h-full object-cover"
+            />
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div>
+                <h4 class="font-bold text-lg leading-tight">${item.nombre}</h4>
+                <p class="text-slate-500 mt-1">Precio unitario: $${Number(item.precio).toFixed(2)}</p>
+                <p class="text-slate-900 font-semibold mt-2">Subtotal: $${subtotal}</p>
+              </div>
+
+              <button
+                onclick="eliminarProducto(${index})"
+                class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-xl text-sm font-semibold border border-red-200 transition self-start"
+              >
+                Eliminar
+              </button>
+            </div>
+
+            <div class="mt-4 flex items-center gap-3">
+              <span class="text-sm text-slate-500">Cantidad</span>
+
+              <div class="inline-flex items-center rounded-2xl border border-slate-200 overflow-hidden">
+                <button
+                  onclick="disminuirCantidad(${index})"
+                  class="w-11 h-11 bg-slate-100 hover:bg-slate-200 font-bold text-lg transition"
+                >
+                  −
+                </button>
+
+                <span class="w-12 text-center font-semibold">${item.cantidad}</span>
+
+                <button
+                  onclick="aumentarCantidad(${index})"
+                  class="w-11 h-11 bg-slate-100 hover:bg-slate-200 font-bold text-lg transition"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </article>
+    `;
+  });
+
+  html += `</div>`;
+  cont.innerHTML = html;
+  actualizarResumenLateral();
+}
+
+function aumentarCantidad(index) {
+  carrito[index].cantidad += 1;
+  guardarCarrito();
+  renderCarrito();
+}
+
+function disminuirCantidad(index) {
+  carrito[index].cantidad -= 1;
+
+  if (carrito[index].cantidad <= 0) {
+    carrito.splice(index, 1);
+  }
+
+  guardarCarrito();
+  renderCarrito();
+}
+
+function eliminarProducto(index) {
+  carrito.splice(index, 1);
+  guardarCarrito();
+  renderCarrito();
+}
+
+function volverATienda() {
+  window.location.href = '/';
+}
+
+function irAPagoTarjeta() {
+  if (carrito.length === 0) {
+    alert('Tu carrito está vacío');
+    return;
+  }
+  guardarCarrito();
+  window.location.href = '/tarjeta.html';
+}
+
+// Configuración widget DataFast
 var wpwlOptions = {
   style: "card",
   locale: "es",
-  createCheckout: function(json) {
+  createCheckout: function() {
+    const total = calcularTotal();
+
     return fetch('/create_checkout', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ amount: total, currency:'USD', brand: json.brand })
+      body: JSON.stringify({ amount: total.toFixed(2), currency:'USD' })
     })
     .then(res => res.json())
     .then(data => data.checkoutId);
   }
 };
 
-// Crear form y script del widget
+// Crear form del widget DataFast solo GOOGLEPAY
 const container = document.getElementById('payment-form');
 const form = document.createElement('form');
 form.className = 'paymentWidgets';
@@ -78,8 +334,64 @@ const script = document.createElement('script');
 script.src = 'https://eu-test.oppwa.com/v1/paymentWidgets.js';
 script.crossOrigin = 'anonymous';
 container.appendChild(script);
+
+// Google Pay
+function onGooglePayLoaded() {
+  if (carrito.length === 0) return;
+
+  const paymentsClient = new google.payments.api.PaymentsClient({ environment: 'TEST' });
+
+  const paymentDataRequest = {
+    apiVersion: 2,
+    apiVersionMinor: 0,
+    allowedPaymentMethods: [{
+      type: 'CARD',
+      parameters: {
+        allowedAuthMethods: ['PAN_ONLY','CRYPTOGRAM_3DS'],
+        allowedCardNetworks: ['VISA','MASTERCARD']
+      },
+      tokenizationSpecification: {
+        type: 'PAYMENT_GATEWAY',
+        parameters: {
+          gateway: 'example',
+          gatewayMerchantId: 'exampleMerchantId'
+        }
+      }
+    }],
+    transactionInfo: {
+      totalPriceStatus: 'FINAL',
+      totalPrice: calcularTotal().toFixed(2),
+      currencyCode: 'USD'
+    },
+    merchantInfo: { merchantName: 'Tu negocio' }
+  };
+
+  const button = paymentsClient.createButton({
+    onClick: () => onGooglePayButtonClicked(paymentsClient, paymentDataRequest),
+    buttonColor: 'black',
+    buttonType: 'pay'
+  });
+
+  container.appendChild(button);
+}
+
+function onGooglePayButtonClicked(paymentsClient, paymentDataRequest) {
+  paymentDataRequest.transactionInfo.totalPrice = calcularTotal().toFixed(2);
+
+  paymentsClient.loadPaymentData(paymentDataRequest)
+    .then(paymentData => {
+      console.log('Pago recibido:', paymentData);
+      alert('Pago recibido correctamente ✅');
+    })
+    .catch(err => {
+      console.error('Error en Google Pay:', err);
+      alert('Error procesando el pago. Revisa la consola.');
+    });
+}
+
+renderCarrito();
+guardarCarrito();
 </script>
 
 </body>
 </html>
-
